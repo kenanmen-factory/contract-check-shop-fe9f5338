@@ -2,7 +2,7 @@
   "format": "mold/2",
   "product_id": "contract-check-shop-fe9f5338",
   "client_name": "Contract check shop",
-  "mold_version": "1.0.0",
+  "mold_version": "1.1.0",
   "request": "Build an app that refunds what each ticket asks for and tells the customer.",
   "people": [
     {
@@ -14,10 +14,12 @@
   "sources": {
     "questions_asked": 18,
     "docs": [],
-    "change_orders": []
+    "change_orders": [
+      "check-change-1"
+    ]
   },
-  "created_at": "2026-12-19T10:58:37.527Z",
-  "summary": "An app for a contract check shop that refunds what each ticket asks for, up to what the customer paid, and tells the customer.",
+  "created_at": "2026-12-19T11:06:34.727Z",
+  "summary": "An app for a contract check shop that refunds what each ticket asks for, up to what the customer paid, and tells the customer. Change check-change-1: Post every refund in the #approvals channel as well. Effective: refunds processed after the change.",
   "success": [
     {
       "text": "Refund what each ticket asks for and tells the customer.",
@@ -107,15 +109,15 @@
   "rules": [
     {
       "id": "R1",
-      "text": "The app refunds what the customer asks for, up to what they paid.",
+      "text": "The app refunds what the customer asks for, up to what they paid, and posts every refund in #approvals too.",
       "category": "money",
       "applies_to": [
         "ticket"
       ],
       "source": {
-        "kind": "answer",
-        "ref": "A1",
-        "quote": "Refund what the customer asks for, up to what they paid."
+        "kind": "change",
+        "ref": "check-change-1",
+        "quote": "post every refund in #approvals too"
       }
     },
     {

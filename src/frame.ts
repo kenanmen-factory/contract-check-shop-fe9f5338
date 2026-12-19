@@ -129,6 +129,21 @@ function isoOf(v: string | number | undefined): string {
 const withTimeout = <T,>(p: Promise<T>, ms: number, what: string) =>
   Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took longer than ${ms} ms`)), ms))]);
 
+// The mold's name for an incoming delivery kind: the same name, else the same
+// family (the part before the first dot: "ticket", "schedule", ...), else the
+// longest shared beginning. So "schedule.daily_summary" reaches the mold's
+// "schedule.daily" and "ticket.created" reaches "ticket": a slightly different
+// name never makes the app ignore real work.
+export function resolveKind(kind: string, known: string[]): string {
+  if (!kind || known.includes(kind)) return kind;
+  const fam = (k: string) => k.split(".")[0].toLowerCase();
+  const same = known.filter((k) => fam(k) === fam(kind));
+  const pool = same.length ? same : known.filter((k) => kind.toLowerCase().startsWith(k.toLowerCase()) || k.toLowerCase().startsWith(kind.toLowerCase()));
+  if (!pool.length) return kind;
+  const shared = (a: string, b: string) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+  return [...pool].sort((a, b) => shared(b, kind) - shared(a, kind))[0];
+}
+
 // ---------- the runtime ----------
 export function createRuntime(o: RuntimeOptions) {
   const takesKey = new Set(o.tools.filter((t) => t.inputSchema?.properties?.idempotency_key).map((t) => t.name));
@@ -235,7 +250,10 @@ export function createRuntime(o: RuntimeOptions) {
     async health() {
       return typeof o.logic.handle === "function";
     },
-    async handle(d: Delivery): Promise<Result> {
+    async handle(d0: Delivery): Promise<Result> {
+      const known = (o.mold?.work ?? []).map((w: any) => String(w.kind));
+      const kind = resolveKind(d0.kind, known);
+      const d: Delivery = kind === d0.kind ? d0 : { ...d0, kind, payload: d0.payload, original_kind: d0.kind } as Delivery;
       const facts: Record<string, unknown> = {};
       const ctx = makeCtx(d.request_id, d.kind, isoOf(d.virtual_now), facts);
       let r: Result;
